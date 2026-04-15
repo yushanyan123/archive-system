@@ -1,0 +1,1181 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>人事档案托管管理系统</title>
+    <script src="xlsx.full.min.js?v=20260414"></script>
+    <script src="app_v2.js?v=202604141517"></script>
+    <style>
+        :root {
+            --primary: #2c5282;
+            --primary-light: #4299e1;
+            --secondary: #38a169;
+            --danger: #e53e3e;
+            --warning: #d69e2e;
+            --bg: #f7fafc;
+            --surface: #ffffff;
+            --text: #1a202c;
+            --text-light: #718096;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+        }
+        .login-box {
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-title {
+            text-align: center;
+            font-size: 1.75rem;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-primary:hover { background: #1a365d; }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .app-container { display: none; }
+        .header {
+            background: var(--surface);
+            padding: 1.25rem 2rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            min-height: 70px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .header-nav {
+            display: flex;
+            gap: 0.25rem;
+        }
+        .header-nav-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            color: var(--text-light);
+            font-weight: 500;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-size: 0.9375rem;
+        }
+        .header-nav-item:hover {
+            background: var(--bg);
+        }
+        .header-nav-item.active {
+            color: var(--primary);
+            background: rgba(44, 82, 130, 0.1);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        /* 左侧查询侧边栏 - 默认隐藏，鼠标悬停自动展开 */
+        .query-sidebar {
+            position: fixed;
+            left: 0;
+            top: 70px;
+            width: 280px;
+            height: calc(100vh - 70px);
+            background: var(--surface);
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+            z-index: 90;
+            overflow-y: auto;
+            transform: translateX(-280px);
+            transition: transform 0.3s ease;
+        }
+        .query-sidebar.expanded {
+            transform: translateX(0);
+        }
+        .query-sidebar-indicator {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%) translateX(0);
+            width: 28px;
+            height: 120px;
+            background: var(--primary);
+            border-radius: 0 8px 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            writing-mode: vertical-rl;
+            color: white;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            z-index: 100;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .query-sidebar-indicator:hover {
+            background: var(--primary-light);
+        }
+        .query-sidebar-indicator.hidden {
+            opacity: 0;
+            transform: translateY(-50%) translateX(280px);
+            pointer-events: none;
+        }
+        .query-sidebar-content {
+            padding: 1rem;
+        }
+        
+        /* 查询输入框浮动选项 - 防止侧边栏隐藏 */
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid #d4d4d4;
+            border-top: none;
+            z-index: 999;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            border-radius: 0 0 4px 4px;
+        }
+        .query-sidebar-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0;
+            color: var(--primary);
+            text-align: center;
+        }
+        .query-sidebar-sep {
+            height: 1px;
+            background: var(--border);
+            margin: 0.5rem 0 1rem 0;
+        }
+        .query-sidebar .search-group {
+            margin-bottom: 0.875rem;
+            position: relative;
+        }
+        .query-sidebar .search-label {
+            display: block;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text-light);
+            margin-bottom: 0rem;
+        }
+        .query-sidebar .form-input,
+        .query-sidebar .form-select {
+            width: 100%;
+        }
+        
+        /* 主内容区域偏移 */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+        }
+        .query-sidebar.collapsed ~ .main .main-content {
+            margin-left: 20px;
+        }
+        .main {
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+        .card {
+            background: var(--surface);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+        }
+        @media (max-width: 1200px) { .form-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+        .form-grid-2col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+        }
+        @media (max-width: 600px) { .form-grid-2col { grid-template-columns: 1fr; } }
+        .form-grid-1col {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.875rem;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 0.375rem; }
+        .form-group-inline {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.005rem;
+        }
+        .form-group-inline .form-label {
+            flex-shrink: 0;
+            min-width: 100px;
+            margin-bottom: 0;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .form-group-inline .form-input,
+        .form-group-inline .form-select {
+            flex: 1;
+            max-width: 280px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        .form-label { font-size: 0.875rem; font-weight: 500; }
+        .form-label .required { color: var(--danger); }
+        .form-input, .form-select {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            background: var(--surface);
+            max-width: 100%;
+            height: 32px;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.1);
+        }
+        .table-container {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: calc(100vh - 320px);
+            position: relative;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        th, td {
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+        th:last-child, td:last-child {
+            border-right: none;
+        }
+        th {
+            background: var(--bg);
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+        tr:hover { background: rgba(44, 82, 130, 0.03); }
+        tr.selected-row { background: rgba(44, 82, 130, 0.15) !important; cursor: pointer; }
+        
+        /* 操作按钮横向排列 */
+        td:last-child {
+            white-space: nowrap !important;
+        }
+        .action-btn {
+            padding: 0.15rem 0.35rem;
+            font-size: 0.65rem;
+            margin-right: 2px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            display: inline-block;
+            line-height: 1.2;
+        }
+        .action-btn:last-child {
+            margin-right: 0;
+        }
+        .action-btn-edit { background: var(--primary); color: white; }
+        .action-btn-delete { background: var(--danger); color: white; }
+        .action-btn-business { background: var(--secondary); color: white; }
+        .action-btn:hover { opacity: 0.85; }
+        
+        .badge {
+            padding: 0.25rem 0.625rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .badge-success { background: rgba(56, 161, 105, 0.15); color: var(--secondary); }
+        .badge-warning { background: rgba(214, 158, 46, 0.15); color: var(--warning); }
+        .badge-danger { background: rgba(229, 62, 62, 0.15); color: var(--danger); }
+        .search-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: var(--bg);
+            border-radius: 8px;
+        }
+        .search-group { display: flex; flex-direction: column; gap: 0rem; }
+        .search-label { font-size: 0.75rem; font-weight: 500; color: var(--text-light); }
+        .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title { font-size: 1.25rem; font-weight: 600; }
+        .modal-close {
+            width: 32px; height: 32px;
+            border: none;
+            background: var(--bg);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.25rem;
+            color: var(--text-light);
+        }
+        .modal-body { padding: 1.5rem; }
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+        .file-upload {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-upload:hover {
+            border-color: var(--primary);
+            background: rgba(44, 82, 130, 0.03);
+        }
+        .file-list { margin-top: 1rem; }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.625rem;
+            background: var(--bg);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+        }
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--secondary);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { background: var(--danger); }
+        .business-types {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .business-type-card {
+            padding: 1.25rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .business-type-card:hover { border-color: var(--primary); background: rgba(44, 82, 130, 0.03); }
+        .business-type-card.selected { border-color: var(--primary); background: rgba(44, 82, 130, 0.08); }
+        .business-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+        .cascade-select { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .hidden { display: none !important; }
+        .action-btn {
+            padding: 0.375rem 0.75rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            margin-right: 0.25rem;
+        }
+        .action-btn-edit { background: var(--primary-light); color: white; }
+        .action-btn-delete { background: var(--danger); color: white; }
+        .action-btn-business { background: var(--secondary); color: white; }
+        .query-mode { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .query-mode-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+        .query-mode-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        /* 档案录入表单两栏布局 */
+        .archive-form-container {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .archive-form-left {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            justify-content: center;
+        }
+        .archive-form-right {
+            position: sticky;
+            top: 100px;
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        .archive-form-right .form-group {
+            margin-bottom: 1rem;
+        }
+        .archive-form-right .btn {
+            width: 100%;
+            margin-bottom: 0.75rem;
+        }
+        .archive-form-right .btn:last-child {
+            margin-bottom: 0;
+        }
+        @media (max-width: 1024px) {
+            .archive-form-container {
+                grid-template-columns: 1fr;
+            }
+            .archive-form-right {
+                position: static;
+            }
+        }
+        
+        /* 右键菜单样式 */
+        .context-menu {
+            position: fixed;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            z-index: 9999;
+            min-width: 160px;
+            display: none;
+        }
+        .context-menu.show {
+            display: block;
+        }
+        .context-menu-item {
+            padding: 0.625rem 1rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.15s;
+        }
+        .context-menu-item:hover {
+            background: var(--bg);
+        }
+        .context-menu-item.danger {
+            color: var(--danger);
+        }
+        .context-menu-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 0.375rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <h1 class="login-title">人事档案托管管理系统</h1>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-input" id="username" required placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input type="password" class="form-input" id="password" required placeholder="请输入密码">
+                </div>
+                <button type="submit" class="btn btn-primary">登录</button>
+            </form>
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--text-light);">
+                <p>默认账号：</p>
+                <p>管理员: admin / admin123</p>
+                <p>业务员: operator / op123</p>
+                <p>查询员: query / query123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app-container" id="appContainer">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">📋 人事档案托管管理系统</div>
+                <nav class="header-nav">
+                    <span class="header-nav-item active" data-page="query" id="navQuery">档案查询</span>
+                    <span class="header-nav-item" data-page="business" id="navBusiness">业务办理</span>
+                </nav>
+            </div>
+            <div class="user-info">
+                <span id="currentUserName">管理员</span>
+                <span id="currentUserRole" class="badge badge-success">管理员</span>
+                <button class="btn btn-secondary" onclick="logout()">退出</button>
+            </div>
+        </header>
+
+        <main class="main">
+            <!-- 档案查询 -->
+            <section class="page-section active" id="queryPage">
+                <!-- 左侧查询指示条 -->
+                <div class="query-sidebar-indicator" id="querySidebarIndicator" onmouseenter="showQuerySidebar()">🔍 查    询</div>
+                <!-- 左侧查询侧边栏 -->
+                <div class="query-sidebar" id="querySidebar">
+                    <div class="query-sidebar-content">
+                        <div class="query-sidebar-title">多条件查询</div>
+                        <div class="query-sidebar-sep"></div>
+                        <div class="search-group">
+                            <label class="search-label">姓名</label>
+                            <input type="text" class="form-input" id="queryName" onkeypress="handleQueryKeyPress(event)">
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">身份证号</label>
+                            <input type="text" class="form-input" id="queryIdCard" onkeypress="handleQueryKeyPress(event)">
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">托管主类型</label>
+                            <select class="form-select" id="queryCustodyMain" onchange="updateQueryCustodySub()">
+                                <option value="">全部</option>
+                                <option value="企改">企改</option>
+                                <option value="代理">代理</option>
+                                <option value="灵活就业">灵活就业</option>
+                            </select>
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">托管子类型</label>
+                            <select class="form-select" id="queryCustodySub">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">生存状态主类型</label>
+                            <select class="form-select" id="queryLifeMain" onchange="updateQueryLifeSub()">
+                                <option value="">全部</option>
+                                <option value="在世人员">在世人员</option>
+                                <option value="已故人员">已故人员</option>
+                            </select>
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">生存状态子类型</label>
+                            <select class="form-select" id="queryLifeSub">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">单位名称</label>
+                            <input type="text" class="form-input" id="queryUnitName" onkeypress="handleQueryKeyPress(event)">
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">档案编码</label>
+                            <input type="text" class="form-input" id="queryArchiveCode" onkeypress="handleQueryKeyPress(event)">
+                        </div>
+                        <div class="search-group">
+                            <label class="search-label">联系电话</label>
+                            <input type="text" class="form-input" id="queryPhone" onkeypress="handleQueryKeyPress(event)">
+                        </div>
+                        <div class="query-sidebar-sep"></div>
+                        <div style="margin-top:0.5rem;">
+                            <label style="font-size:0.8125rem; font-weight:500; color:var(--text-light); margin-bottom:0.5rem; display:block;">匹配模式</label>
+                            <select class="form-select" id="queryModeSelect" onchange="setQueryModeFromSelect(this.value)">
+                                <option value="contains">包含</option>
+                                <option value="not_contains">不包含</option>
+                                <option value="exact">等于</option>
+                                <option value="startswith">开始于</option>
+                                <option value="endswith">结束于</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                            <button class="btn btn-secondary" onclick="clearQuery()" style="flex:1; justify-content:center;">🔄 清空</button>
+                            <button class="btn btn-primary" onclick="applyQuery()" style="flex:1; justify-content:center;">🔍 查 询</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">档案列表</h2>
+                        <button class="btn btn-success" onclick="openNewArchiveModal()" style="padding:0.375rem 0.5rem; white-space:nowrap; margin-right:0.5rem;">➕ 新增档案</button>
+                        <div style="display:flex; align-items:center; gap:0.3rem; margin-right:1rem;">
+                            <span style="color:var(--text-light); font-size:0.8rem; white-space:nowrap;">📅</span>
+                            <input type="date" id="queryNewFrom" style="padding:0.25rem 0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;">
+                            <span style="color:var(--text-light); font-size:0.8rem;">至</span>
+                            <input type="date" id="queryNewTo" style="padding:0.25rem 0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;">
+                            <button class="btn btn-primary" onclick="applyDateFilter()" style="padding:0.25rem 0.5rem; font-size:0.8rem;">🔍</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:nowrap; overflow-x:auto;">
+                            <span id="queryResultCount" style="color: var(--text-light); white-space:nowrap;">共 0 条记录</span>
+                            <button class="btn btn-secondary" onclick="openBackupModal()" style="padding:0.375rem 0.5rem; white-space:nowrap;">💾备份</button>
+                            <button class="btn btn-secondary" onclick="openLogModal()" style="padding:0.375rem 0.5rem; white-space:nowrap;">📋日志</button>
+                            <button class="btn btn-success" onclick="importExcel()" style="padding:0.375rem 0.5rem; white-space:nowrap;">📥导入</button>
+                            <button class="btn btn-secondary" onclick="exportExcel()" style="padding:0.375rem 0.5rem; white-space:nowrap;">📤导出</button>
+                            <button class="btn btn-primary" onclick="exportQueryResults()" style="padding:0.375rem 0.5rem; white-space:nowrap;">📤导出结果</button>
+                            <button class="btn btn-primary" onclick="openBatchEditModal()" style="padding:0.375rem 0.5rem; white-space:nowrap;">📝批量修改</button>
+                            <button class="btn btn-danger" onclick="openBatchDeleteModal()" style="padding:0.375rem 0.5rem; white-space:nowrap;">🗑️批量删除</button>
+                        </div>
+                    </div>
+                    <div class="table-container" style="overflow-x: auto; white-space: nowrap;">
+                        <table style="width: 100%; table-layout: auto;">
+                            <thead>
+                                <tr>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;width:40px;"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;width:50px;">序号</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">ID</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">档案编码</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">单位编码</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">单位名称</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">姓名</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">性别</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">身份证号</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">存放位置</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">保险编号</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">托管主类型</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">托管子类型</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">生存状态主类型</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">生存状态子类型</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">托管时间</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">出生日期</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">参加工作时间</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">退休时间</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">残病津贴时间</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">死亡时间</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">联系电话</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">备注</th>
+                                    <th style="padding:0.5rem;text-align:center;white-space:nowrap;">电子档案</th>
+                                </tr>
+                            </thead>
+                            <tbody id="queryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 业务办理 -->
+            <section class="page-section" id="businessPage">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">选择业务类型</h2>
+                    </div>
+                    <div class="business-types">
+                        <div class="business-type-card" onclick="selectBusinessType('borrow')">
+                            <div class="business-icon">📖</div>
+                            <div>档案借阅</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('transfer')">
+                            <div class="business-icon">🚚</div>
+                            <div>档案转递</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('insurance')">
+                            <div class="business-icon">💰</div>
+                            <div>保险补费申请</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('retire')">
+                            <div class="business-icon">🎉</div>
+                            <div>退休申请</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('disability')">
+                            <div class="business-icon">🏥</div>
+                            <div>劳动能力鉴定申请</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('allowance')">
+                            <div class="business-icon">💳</div>
+                            <div>残病津贴申领</div>
+                        </div>
+                        <div class="business-type-card" onclick="selectBusinessType('funeral')">
+                            <div class="business-icon">⚰️</div>
+                            <div>丧葬费申领</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="businessFormCard" style="display: none;">
+                    <div class="card-header">
+                        <h2 class="card-title" id="businessFormTitle">业务办理</h2>
+                    </div>
+                    <form id="businessForm">
+                        <input type="hidden" id="businessType">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">档案编码 <span class="required">*</span></label>
+                                <input type="text" class="form-input" id="businessArchiveCode" required onblur="loadArchiveByCode()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">姓名</label>
+                                <input type="text" class="form-input" id="businessName" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">身份证号</label>
+                                <input type="text" class="form-input" id="businessIdCard" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">经办人 <span class="required">*</span></label>
+                                <input type="text" class="form-input" id="businessHandler" required>
+                            </div>
+                            <div class="form-group" style="grid-column: span 4;">
+                                <label class="form-label">业务说明</label>
+                                <textarea class="form-input" id="businessRemark" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                    <div style="margin-top: 1.5rem; text-align: right;">
+                        <button class="btn btn-secondary" onclick="cancelBusiness()">取消</button>
+                        <button class="btn btn-success" onclick="submitBusiness()" style="margin-left: 0.75rem;">提交办理</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">业务办理记录</h2>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>办理时间</th>
+                                    <th>业务类型</th>
+                                    <th>档案编码</th>
+                                    <th>姓名</th>
+                                    <th>经办人</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="businessTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 档案详情Modal -->
+    <div class="modal-overlay" id="archiveModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">档案详情</h3>
+                <button class="modal-close" onclick="closeArchiveModal()">×</button>
+            </div>
+            <div class="modal-body" id="archiveDetailContent"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeArchiveModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="contextMenuEdit()">
+            <span>✏️</span> 编辑
+        </div>
+        <div class="context-menu-item" onclick="contextMenuBusiness()">
+            <span>📋</span> 业务办理
+        </div>
+        <div class="context-menu-item" onclick="contextMenuCopyArchiveCode()">
+            <span>📋</span> 复制档案编码
+        </div>
+        <div class="context-menu-item" onclick="contextMenuCopyName()">
+            <span>📋</span> 复制姓名
+        </div>
+        <div class="context-menu-item" onclick="contextMenuCopyIdCard()">
+            <span>📋</span> 复制身份证号
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item danger" onclick="contextMenuDelete()">
+            <span>🗑️</span> 删除
+        </div>
+    </div>
+
+    <!-- 右键编辑弹窗 -->
+    <div class="modal-overlay" id="quickEditModal" style="display:none;">
+        <div class="modal-content" style="max-width:800px;max-height:90vh;overflow-y:auto;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.3);">
+            <div class="modal-header">
+                <h3>✏️ 快捷编辑档案</h3>
+                <button class="modal-close" onclick="closeQuickEditModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding:1rem 3rem;background:#f8f9fa;">
+                <input type="hidden" id="quickEditId">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0rem 0.5rem;">
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">档案编码 *</label>
+                        <input type="text" id="quickEditArchiveCode" placeholder="5位数字" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">姓名 *</label>
+                        <input type="text" id="quickEditName" placeholder="请输入姓名" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">身份证号 *</label>
+                        <input type="text" id="quickEditIdCard" placeholder="18位身份证号" maxlength="18" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">性别</label>
+                        <select id="quickEditGender" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">保险编号</label>
+                        <input type="text" id="quickEditInsuranceNo" placeholder="请输入保险编号" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">单位编码</label>
+                        <input type="text" id="quickEditUnitCode" placeholder="请输入单位编码" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">单位名称</label>
+                        <input type="text" id="quickEditUnitName" placeholder="请输入单位名称" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">存放位置</label>
+                        <input type="text" id="quickEditStorage" placeholder="如 A01-001" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管主类型</label>
+                        <select id="quickEditCustodyMain" onchange="updateQuickEditCustodySub()" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="企改">企改</option>
+                            <option value="代理">代理</option>
+                            <option value="灵活就业">灵活就业</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管子类型</label>
+                        <select id="quickEditCustodySub" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">生存状态主类型</label>
+                        <select id="quickEditLifeMain" onchange="updateQuickEditLifeSub()" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="在世人员">在世人员</option>
+                            <option value="已故人员">已故人员</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">生存状态子类型</label>
+                        <select id="quickEditLifeSub" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">联系电话</label>
+                        <input type="text" id="quickEditPhone" placeholder="请输入联系电话" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管时间</label>
+                        <input type="date" id="quickEditCustodyDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">出生日期</label>
+                        <input type="date" id="quickEditBirthDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">参加工作时间</label>
+                        <input type="date" id="quickEditWorkDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">退休时间</label>
+                        <input type="date" id="quickEditRetireDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">残病津贴时间</label>
+                        <input type="date" id="quickEditDisabilityDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">死亡时间</label>
+                        <input type="date" id="quickEditDeathDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div style="grid-column:span 2;">
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">备注</label>
+                        <textarea id="quickEditRemark" rows="2" placeholder="请输入备注信息" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeQuickEditModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveQuickEdit()">💾 保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增档案弹窗 -->
+    <div class="modal-overlay" id="newArchiveModal" style="display:none;">
+        <div class="modal-content" style="max-width:800px;max-height:90vh;overflow-y:auto;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.3);">
+            <div class="modal-header">
+                <h3>➕ 新增档案</h3>
+                <button class="modal-close" onclick="closeNewArchiveModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding:1rem 3rem;background:#f8f9fa;">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0rem 0.5rem;">
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">档案编码 *</label>
+                        <input type="text" id="newArchiveCode" placeholder="5位数字" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">姓名 *</label>
+                        <input type="text" id="newArchiveName" placeholder="请输入姓名" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">身份证号</label>
+                        <input type="text" id="newArchiveIdCard" maxlength="18" placeholder="18位身份证号" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">性别</label>
+                        <select id="newArchiveGender" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">保险编号</label>
+                        <input type="text" id="newArchiveInsuranceNo" placeholder="请输入保险编号" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">单位编码</label>
+                        <input type="text" id="newArchiveUnitCode" placeholder="请输入单位编码" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">单位名称</label>
+                        <input type="text" id="newArchiveUnitName" placeholder="请输入单位名称" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">存放位置</label>
+                        <input type="text" id="newArchiveStorage" placeholder="如 A01-001" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管主类型</label>
+                        <select id="newArchiveCustodyMain" onchange="updateNewArchiveCustodySub()" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="企改">企改</option>
+                            <option value="代理">代理</option>
+                            <option value="灵活就业">灵活就业</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管子类型</label>
+                        <select id="newArchiveCustodySub" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">生存状态主类型</label>
+                        <select id="newArchiveLifeMain" onchange="updateNewArchiveLifeSub()" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                            <option value="在世人员">在世人员</option>
+                            <option value="已故人员">已故人员</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">生存状态子类型</label>
+                        <select id="newArchiveLifeSub" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">联系电话</label>
+                        <input type="text" id="newArchivePhone" placeholder="请输入联系电话" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">托管时间</label>
+                        <input type="date" id="newArchiveCustodyDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">出生日期</label>
+                        <input type="date" id="newArchiveBirthDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">参加工作时间</label>
+                        <input type="date" id="newArchiveWorkDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">退休时间</label>
+                        <input type="date" id="newArchiveRetireDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">残病津贴时间</label>
+                        <input type="date" id="newArchiveDisabilityDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">死亡时间</label>
+                        <input type="date" id="newArchiveDeathDate" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;">
+                    </div>
+                    <div style="grid-column:span 2;">
+                        <label style="font-size:0.85rem;color:#666;display:block;margin-bottom:2px;">备注</label>
+                        <textarea id="newArchiveRemark" rows="2" placeholder="请输入备注信息" style="width:100%;padding:0.4rem 0.5rem;margin:0.1rem 0;border:1px solid #ddd;border-radius:4px;font-size:0.9rem;"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNewArchiveModal()">取消</button>
+                <button class="btn btn-success" onclick="saveNewArchiveModal()">💾 保存档案</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
